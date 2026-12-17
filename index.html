@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <meta name="theme-color" content="#0b1f3a">
+        <meta name="description" content="WebGIS sebaran Kodim dalam wilayah teritorial Kodam Jaya">
+        <link rel="stylesheet" href="./resources/ol.css">
+        <link rel="stylesheet" href="resources/fontawesome-all.min.css">
+        <link href="resources/photon-geocoder-autocomplete.min.css" rel="stylesheet">
+        <link rel="stylesheet" href="./resources/ol-layerswitcher.css">
+        <link rel="stylesheet" href="./resources/qgis2web.css">
+        <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+        :root { --navy:#0b1f3a; --gold:#e0ad45; --ink:#18324f; --muted:#65758b; --surface:rgba(255,255,255,.94); --shadow:0 14px 38px rgba(13,35,65,.18); }
+        html, body {
+            background-color: #e7edf4;
+            font-family: 'Inter', system-ui, sans-serif;
+        }
+        body { overflow: hidden; }
+        #map { background: #dce5ee; }
+        .app-header { position:absolute; z-index:1000; top:18px; left:22px; display:flex; align-items:center; gap:13px; max-width:min(610px,calc(100vw - 44px)); padding:12px 19px 12px 13px; color:#fff; background:linear-gradient(135deg,rgba(11,31,58,.98),rgba(18,52,91,.95)); border:1px solid rgba(255,255,255,.16); border-radius:16px; box-shadow:var(--shadow); backdrop-filter:blur(10px); }
+        .brand-mark { width:42px; height:42px; flex:0 0 42px; display:grid; place-items:center; color:var(--navy); background:var(--gold); border-radius:12px; font-size:20px; font-weight:800; box-shadow:inset 0 0 0 3px rgba(255,255,255,.22); }
+        .app-header h1 { margin:0; font-size:clamp(14px,2.1vw,21px); letter-spacing:.025em; line-height:1.2; font-weight:800; }
+        .app-header p { margin:4px 0 0; color:rgba(255,255,255,.72); font-size:11px; letter-spacing:.06em; text-transform:uppercase; }
+        .info-card { position:absolute; z-index:999; left:22px; bottom:27px; width:265px; padding:17px 18px; color:var(--ink); background:var(--surface); border:1px solid rgba(255,255,255,.7); border-radius:16px; box-shadow:var(--shadow); backdrop-filter:blur(12px); }
+        .info-card .eyebrow { color:var(--gold); font-size:10px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+        .info-card h2 { margin:5px 0 8px; font-size:16px; }
+        .info-card p { margin:0; color:var(--muted); font-size:12px; line-height:1.55; }
+        .stats { display:flex; gap:9px; margin-top:13px; }
+        .stat { flex:1; padding:9px 10px; background:#f2f6fa; border-radius:10px; }
+        .stat strong { display:block; color:var(--navy); font-size:18px; }
+        .stat span { color:var(--muted); font-size:10px; }
+        .map-hint { position:absolute; z-index:998; right:22px; bottom:22px; padding:10px 13px; color:var(--ink); background:rgba(255,255,255,.9); border:1px solid rgba(255,255,255,.75); border-radius:11px; box-shadow:0 8px 22px rgba(13,35,65,.12); font-size:11px; }
+        .map-hint i { color:var(--gold); margin-right:5px; }
+        .ol-control > * { border-radius:9px !important; border:1px solid rgba(16,40,70,.1); box-shadow:0 5px 15px rgba(13,35,65,.12); }
+        .ol-control { background-color:transparent !important; }
+        .ol-zoom { top:92px !important; left:auto !important; right:22px !important; }
+        .ol-zoom button { color:var(--navy) !important; background:rgba(255,255,255,.95) !important; }
+        .ol-layerswitcher { top:142px !important; right:22px !important; left:auto !important; }
+        .ol-layerswitcher button { background-color:var(--navy) !important; color:#fff !important; }
+        .ol-layerswitcher .panel { top:0; right:42px; left:auto; border-radius:12px; box-shadow:var(--shadow); }
+        .ol-popup { border-radius:14px !important; box-shadow:var(--shadow) !important; border:0 !important; }
+        .ol-popup:after { border-top-color:#fff !important; }
+        .ol-popup-closer { color:var(--navy) !important; }
+        @media (max-width:640px) { .app-header{top:12px;left:12px;padding:10px 13px 10px 10px;border-radius:13px} .brand-mark{width:34px;height:34px;flex-basis:34px;border-radius:9px;font-size:16px} .app-header p{display:none} .info-card{left:12px;right:12px;bottom:15px;width:auto;padding:13px 15px} .info-card h2{font-size:14px;margin:3px 0 5px} .info-card p{font-size:11px} .stats{margin-top:8px} .stat{padding:6px 8px} .stat strong{font-size:15px} .map-hint{display:none} .ol-zoom{top:76px !important;right:12px !important} .ol-layerswitcher{top:126px !important;right:12px !important} }
+        .ol-control > * {
+            background-color: #f8f8f8!important;
+            color: #444444!important;
+            border-radius: 0px;
+        }
+        .ol-attribution a, .gcd-gl-input::placeholder, .search-layer-input-search::placeholder {
+            color: #444444!important;
+        }
+        .search-layer-input-search {
+            background-color: #f8f8f8!important;
+        }
+        .ol-control > *:focus, .ol-control >*:hover {
+            background-color: rgba(248, 248, 248, 0.7)!important;
+        } 
+        .ol-control {
+            background-color: rgba(255,255,255,.4) !important;
+            padding: 2px !important;
+        } 
+        </style>
+
+        <style>
+        html, body, #map {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+        }
+        /* Elevated command-center layout */
+        .app-header { top: 18px; left: 24px; right: 24px; max-width: none; width: auto; justify-content: space-between; padding: 13px 16px 13px 13px; border-radius: 18px; }
+        .header-copy { display:flex; align-items:center; gap:13px; }
+        .header-actions { display:flex; align-items:center; gap:8px; }
+        .header-badge { display:flex; align-items:center; gap:7px; padding:8px 11px; color:rgba(255,255,255,.8); background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.14); border-radius:10px; font-size:10px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; }
+        .status-dot { width:7px; height:7px; border-radius:50%; background:#6fe09a; box-shadow:0 0 0 4px rgba(111,224,154,.16); }
+        .ui-button { display:inline-flex; align-items:center; justify-content:center; gap:7px; min-height:36px; padding:0 12px; color:var(--navy); background:#fff; border:1px solid rgba(14,42,74,.09); border-radius:10px; box-shadow:0 6px 16px rgba(14,42,74,.11); cursor:pointer; font:600 11px 'Inter',system-ui,sans-serif; transition:transform .2s, box-shadow .2s, background .2s; }
+        .ui-button:hover { transform:translateY(-1px); box-shadow:0 9px 21px rgba(14,42,74,.16); }
+        .ui-button.primary { color:#fff; background:var(--navy); border-color:var(--navy); }
+        .sidebar { position:absolute; z-index:997; top:106px; left:24px; bottom:25px; width:300px; padding:15px; overflow:auto; color:var(--ink); background:rgba(255,255,255,.93); border:1px solid rgba(255,255,255,.88); border-radius:18px; box-shadow:var(--shadow); backdrop-filter:blur(15px); transition:transform .25s ease, opacity .25s ease; }
+        .sidebar::-webkit-scrollbar { width:4px; } .sidebar::-webkit-scrollbar-thumb { background:#d0dbe6; border-radius:4px; }
+        .sidebar-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; padding:2px 2px 14px; border-bottom:1px solid #e6edf3; }
+        .sidebar-heading .eyebrow { color:#bd8a20; font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+        .sidebar-heading h2 { margin:4px 0 0; color:var(--navy); font-size:18px; letter-spacing:-.02em; }
+        .section-label { margin:18px 2px 9px; color:#7b8a9d; font-size:10px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; }
+        .intro { color:var(--muted); font-size:12px; line-height:1.6; }
+        .search-box { position:relative; margin-top:14px; }
+        .search-box input { width:100%; box-sizing:border-box; height:40px; padding:0 12px 0 36px; color:var(--ink); background:#f7fafc; border:1px solid #dce7ef; border-radius:11px; outline:none; font:500 11px 'Inter',system-ui,sans-serif; transition:border .2s, box-shadow .2s, background .2s; }
+        .search-box input:focus { background:#fff; border-color:#9ab5c9; box-shadow:0 0 0 4px rgba(57,107,159,.1); }
+        .search-box>i { position:absolute; left:13px; top:13px; color:#8495a8; font-size:13px; }
+        .search-results { display:none; gap:5px; max-height:170px; margin-top:6px; padding:5px; overflow:auto; background:#fff; border:1px solid #e2eaf0; border-radius:11px; box-shadow:0 10px 22px rgba(13,35,65,.09); }
+        .search-results.has-results { display:grid; }
+        .search-result { display:flex; align-items:center; gap:8px; padding:8px; color:var(--ink); background:#f8fafc; border:0; border-radius:8px; text-align:left; cursor:pointer; font:600 10px 'Inter',system-ui,sans-serif; }
+        .search-result:hover { background:#edf4f8; }
+        .search-result i { color:#bd8a20; }
+        .metric-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:12px; }
+        .metric { padding:12px; background:linear-gradient(145deg,#f6f9fb,#edf3f7); border:1px solid #e3ebf1; border-radius:12px; }
+        .metric strong { display:block; color:var(--navy); font-size:22px; line-height:1; } .metric span { display:block; margin-top:5px; color:var(--muted); font-size:10px; }
+        .layer-list { display:grid; gap:8px; }
+        .layer-chip { display:flex; align-items:center; gap:10px; width:100%; padding:10px; text-align:left; color:var(--ink); background:#f8fafc; border:1px solid #e6edf2; border-radius:11px; cursor:pointer; font:600 11px 'Inter',system-ui,sans-serif; }
+        .layer-chip:hover, .layer-chip.is-active { background:#eef4f8; border-color:#cbdbe7; }
+        .layer-chip .swatch { width:10px; height:10px; flex:0 0 10px; border-radius:50%; box-shadow:0 0 0 4px rgba(11,31,58,.06); }
+        .swatch.kodim { background:#e0ad45; } .swatch.korem { background:#396b9f; } .swatch.admin { background:#8b9aaa; } .swatch.markas { width:18px; height:21px; flex-basis:18px; background:url('styles/markas-military.svg') center/contain no-repeat; border-radius:0; box-shadow:none; }
+        .sidebar-footer { display:flex; gap:7px; margin-top:18px; padding-top:14px; border-top:1px solid #e6edf3; }
+        .sidebar-footer .ui-button { flex:1; padding:0 8px; font-size:10px; }
+        .info-card { display:none; }
+        .map-hint { right:24px; bottom:25px; padding:10px 13px; border-radius:10px; }
+        .ol-zoom { top:108px !important; right:24px !important; }
+        .ol-layerswitcher { display:none !important; }
+        /* Layer legend is intentionally consolidated in the left panel. */
+        .ol-layerswitcher, .ol-control.ol-layerswitcher, .ol-layerswitcher-panel, .layer-switcher, .layer-switcher.shown, body > .ol-layerswitcher { display:none !important; visibility:hidden !important; pointer-events:none !important; }
+        .ol-scale-line { left:24px !important; bottom:22px !important; background:rgba(11,31,58,.75) !important; border-radius:6px !important; }
+        .ol-scale-line-inner { border-color:rgba(255,255,255,.85) !important; color:#fff !important; }
+        .ol-popup { min-width:240px; }
+        .welcome-screen { position:fixed; z-index:3000; inset:0; display:grid; place-items:center; padding:24px; background:linear-gradient(135deg,rgba(5,17,34,.9),rgba(8,29,53,.82)),radial-gradient(circle at 78% 18%,rgba(224,173,69,.28),transparent 30%),#0b1f3a; opacity:1; visibility:visible; transition:opacity .35s ease, visibility .35s ease; }
+        .welcome-screen.is-hidden { opacity:0; visibility:hidden; pointer-events:none; }
+        .welcome-panel { position:relative; display:grid; grid-template-columns:minmax(0,1.35fr) minmax(280px,.8fr); width:min(960px,100%); overflow:hidden; color:#fff; background:linear-gradient(135deg,rgba(17,52,88,.95),rgba(7,27,51,.97)); border:1px solid rgba(255,255,255,.16); border-radius:26px; box-shadow:0 28px 80px rgba(0,0,0,.35); }
+        .welcome-panel:before { content:""; position:absolute; width:380px; height:380px; right:-120px; top:-190px; border:1px solid rgba(224,173,69,.28); border-radius:50%; box-shadow:0 0 0 30px rgba(224,173,69,.05),0 0 0 62px rgba(224,173,69,.03); pointer-events:none; }
+        .welcome-main { position:relative; padding:48px 44px 42px; }
+        .welcome-kicker { display:inline-flex; align-items:center; gap:8px; color:#f4c75c; font-size:10px; font-weight:800; letter-spacing:.16em; text-transform:uppercase; }
+        .welcome-kicker:before { content:""; width:24px; height:2px; background:#f4c75c; }
+        .welcome-main h2 { max-width:580px; margin:17px 0 14px; font-size:clamp(30px,5vw,54px); line-height:1.03; letter-spacing:-.045em; }
+        .welcome-main h2 span { color:#f4c75c; }
+        .welcome-main > p { max-width:540px; margin:0; color:rgba(255,255,255,.7); font-size:14px; line-height:1.7; }
+        .welcome-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin-top:28px; }
+        .welcome-actions .ui-button { min-height:45px; padding:0 18px; border-radius:12px; }
+        .welcome-actions .ui-button.primary { background:#f4c75c; border-color:#f4c75c; color:#0b1f3a; }
+        .welcome-note { margin-top:19px; color:rgba(255,255,255,.42); font-size:10px; }
+        .welcome-side { position:relative; display:flex; flex-direction:column; justify-content:center; padding:32px; background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02)); border-left:1px solid rgba(255,255,255,.1); }
+        .welcome-side-label { margin-bottom:13px; color:rgba(255,255,255,.52); font-size:10px; font-weight:800; letter-spacing:.13em; text-transform:uppercase; }
+        .welcome-data { display:grid; gap:10px; }
+        .welcome-data-card { display:flex; align-items:center; gap:12px; padding:13px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.1); border-radius:13px; }
+        .welcome-data-icon { width:34px; height:34px; display:grid; place-items:center; flex:0 0 34px; color:#0b1f3a; background:#f4c75c; border-radius:10px; }
+        .welcome-data-card strong { display:block; font-size:16px; } .welcome-data-card span { display:block; margin-top:3px; color:rgba(255,255,255,.55); font-size:10px; }
+        .welcome-close { position:absolute; top:17px; right:17px; z-index:2; width:32px; height:32px; display:grid; place-items:center; color:rgba(255,255,255,.65); background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.12); border-radius:9px; cursor:pointer; }
+        .welcome-close:hover { color:#fff; background:rgba(255,255,255,.15); }
+        .analysis-drawer { position:fixed; z-index:2100; top:0; right:0; bottom:0; width:min(390px,calc(100vw - 24px)); padding:22px; overflow:auto; color:var(--ink); background:rgba(255,255,255,.97); border-left:1px solid rgba(255,255,255,.9); box-shadow:-18px 0 50px rgba(8,29,53,.2); transform:translateX(105%); transition:transform .3s ease; }
+        .analysis-drawer.is-open { transform:translateX(0); }
+        .analysis-head { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; padding-bottom:17px; border-bottom:1px solid #e4ebf1; }
+        .analysis-head .eyebrow { color:#bd8a20; font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+        .analysis-head h2 { margin:5px 0 0; color:var(--navy); font-size:20px; letter-spacing:-.025em; }
+        .analysis-close { width:32px; height:32px; display:grid; place-items:center; color:var(--navy); background:#f0f5f8; border:0; border-radius:9px; cursor:pointer; }
+        .analysis-intro { margin:16px 0; color:var(--muted); font-size:12px; line-height:1.6; }
+        .analysis-tool { margin-top:14px; padding:14px; background:#f7fafc; border:1px solid #e1eaf0; border-radius:13px; }
+        .analysis-tool h3 { display:flex; align-items:center; gap:8px; margin:0 0 5px; color:var(--navy); font-size:12px; }
+        .analysis-tool h3 i { color:#bd8a20; }
+        .analysis-tool p { margin:0 0 11px; color:var(--muted); font-size:10px; line-height:1.5; }
+        .analysis-row { display:flex; align-items:center; gap:8px; }
+        .analysis-row .ui-button { flex:1; min-height:34px; padding:0 9px; font-size:10px; }
+        .analysis-row .ui-button.is-active { color:#fff; background:var(--navy); border-color:var(--navy); }
+        .analysis-input { width:75px; height:34px; box-sizing:border-box; padding:0 8px; color:var(--ink); background:#fff; border:1px solid #d6e2ea; border-radius:9px; font:600 11px 'Inter',system-ui,sans-serif; }
+        .analysis-status { min-height:78px; margin-top:16px; padding:13px; color:var(--muted); background:#f4f8fa; border:1px dashed #cad9e3; border-radius:12px; font-size:11px; line-height:1.55; }
+        .analysis-status strong { color:var(--navy); }
+        .analysis-status .status-title { display:block; margin-bottom:5px; color:#bd8a20; font-size:10px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+        .analysis-footer { display:flex; gap:8px; margin-top:17px; padding-top:15px; border-top:1px solid #e4ebf1; }
+        .analysis-footer .ui-button { flex:1; }
+        .analysis-scrim { position:fixed; z-index:2050; inset:0; display:none; background:rgba(5,17,34,.18); }
+        .analysis-scrim.is-visible { display:block; }
+        .about-dialog { position:fixed; z-index:2200; inset:0; display:grid; place-items:center; padding:20px; background:rgba(5,17,34,.48); opacity:0; visibility:hidden; transition:opacity .25s ease, visibility .25s ease; }
+        .about-dialog.is-open { opacity:1; visibility:visible; }
+        .about-card { width:min(560px,100%); padding:28px; color:var(--ink); background:#fff; border:1px solid rgba(255,255,255,.9); border-radius:20px; box-shadow:0 24px 70px rgba(8,29,53,.28); }
+        .about-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; padding-bottom:17px; border-bottom:1px solid #e4ebf1; }
+        .about-card .eyebrow { color:#bd8a20; font-size:10px; font-weight:800; letter-spacing:.14em; text-transform:uppercase; }
+        .about-card h2 { margin:5px 0 0; color:var(--navy); font-size:21px; }
+        .about-close { width:32px; height:32px; display:grid; place-items:center; color:var(--navy); background:#f0f5f8; border:0; border-radius:9px; cursor:pointer; }
+        .about-card p { color:var(--muted); font-size:12px; line-height:1.7; }
+        .about-points { display:grid; gap:8px; margin:17px 0 0; padding:0; list-style:none; }
+        .about-points li { display:flex; gap:10px; align-items:flex-start; padding:10px 11px; color:var(--ink); background:#f6f9fb; border-radius:10px; font-size:11px; line-height:1.5; }
+        .about-points i { margin-top:2px; color:#bd8a20; }
+        .public-footer { position:absolute; z-index:996; right:24px; bottom:22px; padding:8px 11px; color:rgba(11,31,58,.72); background:rgba(255,255,255,.78); border:1px solid rgba(255,255,255,.8); border-radius:9px; box-shadow:0 6px 16px rgba(13,35,65,.08); font-size:10px; }
+        .use-guide { display:grid; gap:6px; margin-top:13px; }
+        .use-guide-item { display:flex; align-items:center; gap:8px; color:var(--muted); font-size:10px; }
+        .use-guide-item b { width:19px; height:19px; display:grid; place-items:center; flex:0 0 19px; color:#fff; background:var(--navy); border-radius:6px; font-size:9px; }
+        .map-quick-tools { position:absolute; z-index:1001; top:212px; right:24px; width:190px; padding:12px; color:var(--ink); background:rgba(255,255,255,.94); border:1px solid rgba(255,255,255,.88); border-radius:15px; box-shadow:var(--shadow); backdrop-filter:blur(12px); }
+        .quick-tools-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:9px; color:var(--navy); font-size:11px; font-weight:800; }
+        .quick-tools-head small { color:#6ba47d; font-size:9px; font-weight:700; }
+        .quick-tool-button { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; min-height:34px; margin-top:7px; padding:0 8px; color:var(--ink); background:#f4f8fa; border:1px solid #dfe9ef; border-radius:9px; cursor:pointer; font:600 10px 'Inter',system-ui,sans-serif; transition:all .2s; }
+        .quick-tool-button:hover, .quick-tool-button.is-active { color:#fff; background:var(--navy); border-color:var(--navy); }
+        .quick-tool-button.location { color:#fff; background:#bd8a20; border-color:#bd8a20; }
+        .quick-tool-button.location:hover, .quick-tool-button.location.is-active { background:#9b711c; border-color:#9b711c; }
+        .measure-button-row { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+        .metric-readout { margin-top:10px; padding:10px; color:var(--muted); background:#f7fafc; border:1px dashed #cbd9e3; border-radius:9px; font-size:10px; line-height:1.45; }
+        .metric-readout .readout-label { display:block; margin-bottom:3px; color:#bd8a20; font-size:9px; font-weight:800; letter-spacing:.1em; text-transform:uppercase; }
+        .geolocate, .measure-control { display:none !important; }
+        @media (max-width:760px) { .welcome-screen{padding:12px} .welcome-panel{display:block;max-height:calc(100vh - 24px);overflow:auto;border-radius:20px} .welcome-main{padding:36px 24px 26px} .welcome-main h2{font-size:34px;margin-top:15px} .welcome-main>p{font-size:12px} .welcome-side{padding:0 24px 25px;border-left:0} .welcome-data{grid-template-columns:repeat(3,1fr);gap:7px} .welcome-data-card{display:block;padding:9px;text-align:center} .welcome-data-icon{margin:0 auto 6px;width:28px;height:28px;flex-basis:28px;border-radius:8px} .welcome-data-card strong{font-size:14px} .welcome-data-card span{font-size:9px} .welcome-note{font-size:9px} .analysis-drawer{width:calc(100vw - 24px);padding:17px} .public-footer{right:10px;bottom:10px;font-size:9px} .about-card{padding:22px} }
+        @media (max-width:760px) { .app-header{top:10px;left:10px;right:10px;padding:9px 10px;border-radius:14px} .brand-mark{width:34px;height:34px;flex-basis:34px} .app-header h1{font-size:13px} .header-badge{display:none} .sidebar{top:76px;left:10px;right:10px;bottom:auto;width:auto;max-height:calc(100vh - 170px);padding:13px;border-radius:15px} .sidebar.is-collapsed{transform:translateY(calc(-100% - 90px));opacity:0;pointer-events:none} .sidebar-heading h2{font-size:16px} .metric-grid{grid-template-columns:repeat(4,1fr)} .metric{padding:9px 8px} .metric strong{font-size:17px} .metric span{font-size:9px} .layer-list{grid-template-columns:repeat(2,1fr)} .sidebar-footer{margin-top:12px} .map-hint{right:10px;bottom:12px;font-size:10px} .ol-zoom{top:76px !important;right:10px !important} .ol-layerswitcher{top:126px !important;right:10px !important} .ol-scale-line{left:10px !important;bottom:12px !important} .header-actions .ui-button:not(.primary){display:none} .map-quick-tools{top:178px;right:10px;width:170px;padding:10px} }
+        </style>
+        <title>WEBGIS SEBARAN KODIM KODAM JAYA</title>
+    </head>
+    <body>
+        <section id="welcomeScreen" class="welcome-screen" aria-label="Pengantar WebGIS">
+            <div class="welcome-panel">
+                <button id="welcomeClose" class="welcome-close" type="button" aria-label="Tutup pengantar"><i class="fa fa-times"></i></button>
+                <div class="welcome-main">
+                    <div class="welcome-kicker">Pusat informasi teritorial</div>
+                    <h2>Kenali wilayah <span>Kodam Jaya</span> dalam satu peta.</h2>
+                    <p>Selamat datang di portal informasi publik Kodam Jaya. Kenali sebaran satuan kewilayahan, batas administrasi, Korem, dan lokasi markas melalui peta yang mudah digunakan.</p>
+                    <div class="welcome-actions">
+                        <button id="enterMap" class="ui-button primary" type="button"><i class="fa fa-map-marked-alt"></i> Jelajahi peta</button>
+                        <button id="welcomeGuide" class="ui-button" type="button"><i class="fa fa-compass"></i> Lihat panduan</button>
+                    </div>
+                    <div class="welcome-note"><i class="fa fa-mouse-pointer"></i> Klik area atau titik pada peta untuk membuka informasi detail.</div>
+                </div>
+                <div class="welcome-side">
+                    <div class="welcome-side-label">Data yang tersedia</div>
+                    <div class="welcome-data">
+                        <div class="welcome-data-card"><div class="welcome-data-icon"><i class="fa fa-shield-alt"></i></div><div><strong>10</strong><span>Kodim terpetakan</span></div></div>
+                        <div class="welcome-data-card"><div class="welcome-data-icon"><i class="fa fa-sitemap"></i></div><div><strong>2</strong><span>Korem di bawah Kodam</span></div></div>
+                        <div class="welcome-data-card"><div class="welcome-data-icon"><i class="fa fa-map-marker-alt"></i></div><div><strong>13</strong><span>Lokasi markas</span></div></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        <div id="analysisScrim" class="analysis-scrim"></div>
+        <aside id="analysisDrawer" class="analysis-drawer" aria-label="Analisis cepat">
+            <div class="analysis-head">
+                <div><div class="eyebrow">Alat geospasial</div><h2>Analisis cepat</h2></div>
+                <button id="closeAnalysis" class="analysis-close" type="button" aria-label="Tutup analisis"><i class="fa fa-times"></i></button>
+            </div>
+            <p class="analysis-intro">Gunakan alat berikut untuk membaca data secara interaktif tanpa meninggalkan peta.</p>
+            <div class="analysis-tool">
+                <h3><i class="fa fa-search-location"></i> Query objek</h3>
+                <p>Klik objek pada peta untuk membaca atribut dan nama layer-nya.</p>
+                <div class="analysis-row"><button id="queryTool" class="ui-button" type="button">Aktifkan query</button><button id="focusTool" class="ui-button" type="button">Fokus objek</button></div>
+            </div>
+            <div class="analysis-tool">
+                <h3><i class="fa fa-bullseye"></i> Buffer radius</h3>
+                <p>Gambar satu titik di peta untuk membuat zona jangkauan dan menghitung luasnya.</p>
+                <div class="analysis-row"><input id="bufferRadius" class="analysis-input" type="number" min="0.5" max="100" step="0.5" value="5" aria-label="Radius buffer dalam kilometer"><span style="font-size:11px;color:#65758b">km</span><button id="bufferTool" class="ui-button" type="button">Gambar buffer</button></div>
+            </div>
+            <div class="analysis-tool">
+                <h3><i class="fa fa-layer-group"></i> Overlay layer</h3>
+                <p>Bandingkan batas administrasi dan sebaran Kodim secara bersamaan.</p>
+                <div class="analysis-row"><button id="overlayTool" class="ui-button" type="button">Aktifkan overlay</button></div>
+            </div>
+            <div id="analysisStatus" class="analysis-status"><span class="status-title">Status analisis</span>Pilih salah satu alat untuk memulai analisis.</div>
+            <div class="analysis-footer"><button id="clearAnalysis" class="ui-button"><i class="fa fa-eraser"></i> Bersihkan hasil</button></div>
+        </aside>
+        <section id="aboutDialog" class="about-dialog" aria-label="Tentang WebGIS" role="dialog" aria-modal="true">
+            <div class="about-card">
+                <div class="about-card-head"><div><div class="eyebrow">Informasi publik</div><h2>Tentang WebGIS Kodam Jaya</h2></div><button id="closeAbout" class="about-close" type="button" aria-label="Tutup informasi"><i class="fa fa-times"></i></button></div>
+                <p>WebGIS ini menyajikan informasi spasial mengenai sebaran Kodim, Korem, batas administrasi, dan lokasi markas dalam wilayah teritorial Kodam Jaya.</p>
+                <ul class="about-points">
+                    <li><i class="fa fa-check-circle"></i><span>Gunakan peta ini sebagai media informasi dan pembelajaran spasial untuk masyarakat.</span></li>
+                    <li><i class="fa fa-info-circle"></i><span>Informasi ditampilkan berdasarkan data yang tersedia pada saat pemutakhiran dan dapat berubah.</span></li>
+                    <li><i class="fa fa-shield-alt"></i><span>Peta ini tidak memuat informasi operasional, keamanan, atau data sensitif.</span></li>
+                </ul>
+            </div>
+        </section>
+        <header class="app-header" aria-label="Identitas aplikasi">
+            <div class="header-copy">
+                <div class="brand-mark" aria-hidden="true">✦</div>
+                <div>
+                    <h1>WEBGIS SEBARAN KODIM KODAM JAYA</h1>
+                    <p>Portal informasi publik wilayah teritorial dan satuan jajaran</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="header-badge"><span class="status-dot"></span> Data aktif</div>
+                <button id="openWelcome" class="ui-button" type="button"><i class="fa fa-home"></i> Pengantar</button>
+                <button id="openAbout" class="ui-button" type="button"><i class="fa fa-info-circle"></i> Tentang data</button>
+                <button id="openAnalysis" class="ui-button" type="button"><i class="fa fa-chart-area"></i> Analisis</button>
+                <button id="toggleSidebar" class="ui-button primary" type="button"><i class="fa fa-sliders-h"></i> Panel peta</button>
+            </div>
+        </header>
+        <aside id="sidebar" class="sidebar" aria-label="Panel informasi dan layer">
+            <div class="sidebar-heading">
+                <div><div class="eyebrow">Dashboard teritorial</div><h2>Kodam Jaya</h2></div>
+                <i class="fa fa-map-marked-alt" style="color:#e0ad45;font-size:20px;padding-top:3px"></i>
+            </div>
+            <div class="section-label">Ringkasan data</div>
+            <div class="intro">Gunakan peta untuk mengenali wilayah kerja dan persebaran satuan Kodam Jaya secara visual.</div>
+            <div class="search-box" role="search">
+                <i class="fa fa-search" aria-hidden="true"></i>
+                <input id="placeSearch" type="search" autocomplete="off" placeholder="Cari Kodim, Korem, atau Kodam..." aria-label="Cari lokasi markas">
+                <div id="searchResults" class="search-results" aria-live="polite"></div>
+            </div>
+            <div class="metric-grid">
+                <div class="metric"><strong>10</strong><span>Kodim</span></div>
+                <div class="metric"><strong>2</strong><span>Korem</span></div>
+                <div class="metric"><strong>1</strong><span>Kodam</span></div>
+                <div class="metric"><strong>4</strong><span>Layer</span></div>
+            </div>
+            <div class="section-label">Cara menggunakan</div>
+            <div class="use-guide">
+                <div class="use-guide-item"><b>1</b><span>Cari nama wilayah atau markas.</span></div>
+                <div class="use-guide-item"><b>2</b><span>Klik objek berwarna untuk detail.</span></div>
+                <div class="use-guide-item"><b>3</b><span>Gunakan analisis jika membutuhkan pengukuran.</span></div>
+            </div>
+            <div class="section-label">Layer peta</div>
+            <div class="layer-list">
+                <button class="layer-chip is-active" data-layer="Kodim"><span class="swatch kodim"></span><span>Kodim</span></button>
+                <button class="layer-chip is-active" data-layer="Dibawah"><span class="swatch korem"></span><span>Satuan di bawah Kodam</span></button>
+                <button class="layer-chip is-active" data-layer="Admin"><span class="swatch admin"></span><span>Batas kabupaten/kota</span></button>
+                <button class="layer-chip is-active" data-layer="Markas"><span class="swatch markas"></span><span>Lokasi markas</span></button>
+            </div>
+            <div class="sidebar-footer">
+                <button id="resetView" class="ui-button"><i class="fa fa-crosshairs"></i> Reset peta</button>
+                <button id="closeSidebar" class="ui-button"><i class="fa fa-chevron-up"></i> Sembunyikan</button>
+            </div>
+        </aside>
+        <aside class="info-card" aria-label="Informasi peta">
+            <div class="eyebrow">Peta Teritorial</div>
+            <h2>Wilayah Kodam Jaya</h2>
+            <p>Jelajahi sebaran Kodim, struktur kewilayahan, batas administrasi, dan lokasi markas pada peta interaktif.</p>
+            <div class="stats" aria-label="Ringkasan data">
+                <div class="stat"><strong>10</strong><span>Kodim</span></div>
+                <div class="stat"><strong>2</strong><span>Korem</span></div>
+                <div class="stat"><strong>1</strong><span>Kodam</span></div>
+            </div>
+        </aside>
+        <div class="map-hint"><i class="fa fa-info-circle"></i> Klik objek peta untuk melihat detail</div>
+        <div class="public-footer"><i class="fa fa-info-circle"></i> Informasi umum • Perbarui data secara berkala</div>
+        <section class="map-quick-tools" aria-label="Alat peta">
+            <div class="quick-tools-head"><span><i class="fa fa-tools"></i> Alat peta</span><small id="locationStatus">Siap</small></div>
+            <button id="quickLocation" class="quick-tool-button location" type="button"><i class="fa fa-location-arrow"></i> Lokasi saya</button>
+            <div class="measure-button-row">
+                <button id="measureDistance" class="quick-tool-button" type="button"><i class="fa fa-ruler"></i> Jarak</button>
+                <button id="measureArea" class="quick-tool-button" type="button"><i class="fa fa-draw-polygon"></i> Luas</button>
+            </div>
+            <button id="clearMeasurements" class="quick-tool-button" type="button"><i class="fa fa-eraser"></i> Hapus pengukuran</button>
+            <div id="metricReadout" class="metric-readout"><span class="readout-label">Metrik pengukuran</span>Pilih Jarak atau Luas, lalu gambar pada peta.</div>
+        </section>
+        <div id="map">
+            <div id="popup" class="ol-popup">
+                <a href="#" id="popup-closer" class="ol-popup-closer"></a>
+                <div id="popup-content"></div>
+            </div>
+        </div>
+        <script src="resources/qgis2web_expressions.js"></script>
+        <script src="./resources/functions.js"></script>
+        <script src="./resources/ol.js"></script>
+        <script src="./resources/ol-layerswitcher.js"></script>
+        <script src="resources/photon-geocoder-autocomplete.min.js"></script>
+        <script src="resources/olms.js"></script>
+        <script src="layers/Kodim_1.js"></script><script src="layers/Dibawahkodamjaya_2.js"></script><script src="layers/AdminkotaKab_3.js"></script><script src="layers/Markas_4.js"></script>
+        <script src="styles/Kodim_1_style.js"></script><script src="styles/Dibawahkodamjaya_2_style.js"></script><script src="styles/AdminkotaKab_3_style.js"></script><script src="styles/Markas_4_style.js"></script>
+        <script src="./layers/layers.js" type="text/javascript"></script> 
+        <script src="./resources/Autolinker.min.js"></script>
+        <script src="./resources/qgis2web.js"></script>
+        <script>
+        document.querySelectorAll('.ol-layerswitcher input').forEach(function (input) {
+            input.setAttribute('aria-label', 'Tampilkan atau sembunyikan layer');
+        });
+        (function () {
+            var sidebar = document.getElementById('sidebar');
+            var toggle = document.getElementById('toggleSidebar');
+            var close = document.getElementById('closeSidebar');
+            var welcome = document.getElementById('welcomeScreen');
+            var welcomeButtons = [document.getElementById('enterMap'), document.getElementById('welcomeClose'), document.getElementById('welcomeGuide')];
+            var initialCenter = map.getView().getCenter().slice();
+            var initialZoom = map.getView().getZoom();
+            var searchInput = document.getElementById('placeSearch');
+            var searchResults = document.getElementById('searchResults');
+            var analysisDrawer = document.getElementById('analysisDrawer');
+            var analysisScrim = document.getElementById('analysisScrim');
+            var analysisStatus = document.getElementById('analysisStatus');
+            var aboutDialog = document.getElementById('aboutDialog');
+            var analysisSource = new ol.source.Vector();
+            var analysisLayer = new ol.layer.Vector({ source: analysisSource, style: function (feature) {
+                var type = feature.getGeometry().getType();
+                if (type === 'Circle') return new ol.style.Style({ fill: new ol.style.Fill({ color: 'rgba(224,173,69,.18)' }), stroke: new ol.style.Stroke({ color: '#d49b2d', width: 3, lineDash: [8, 6] }) });
+                if (type === 'Point') return new ol.style.Style({ image: new ol.style.Circle({ radius: 8, fill: new ol.style.Fill({ color: '#bd4f5b' }), stroke: new ol.style.Stroke({ color: '#fff', width: 3 }) }) });
+                return new ol.style.Style({ fill: new ol.style.Fill({ color: 'rgba(189,79,91,.12)' }), stroke: new ol.style.Stroke({ color: '#bd4f5b', width: 4 }) });
+            } });
+            analysisLayer.set('interactive', false);
+            map.addLayer(analysisLayer);
+            var analysisMode = null;
+            var analysisInteraction = null;
+            var selectedFeature = null;
+            var selectedLayer = null;
+            var overlayActive = false;
+            var locations = (typeof json_Markas_4 !== 'undefined' ? json_Markas_4.features : []).map(function (item) {
+                return { name: item.properties.Name, coordinates: item.geometry.coordinates };
+            });
+            function renderSearchResults(value) {
+                searchResults.innerHTML = '';
+                var query = value.trim().toLowerCase();
+                if (query.length < 2) { searchResults.classList.remove('has-results'); return; }
+                var matches = locations.filter(function (item) { return item.name.toLowerCase().indexOf(query) !== -1; }).slice(0, 6);
+                if (!matches.length) { searchResults.classList.remove('has-results'); return; }
+                matches.forEach(function (item) {
+                    var result = document.createElement('button');
+                    result.className = 'search-result'; result.type = 'button';
+                    result.innerHTML = '<i class="fa fa-map-marker-alt"></i><span></span>';
+                    result.querySelector('span').textContent = item.name;
+                    result.addEventListener('click', function () {
+                        map.getView().animate({ center: ol.proj.fromLonLat(item.coordinates), zoom: 13, duration: 700 });
+                        searchInput.value = item.name; searchResults.classList.remove('has-results'); hideWelcome();
+                    });
+                    searchResults.appendChild(result);
+                });
+                searchResults.classList.add('has-results');
+            }
+            searchInput.addEventListener('input', function () { renderSearchResults(searchInput.value); });
+            function setAnalysisStatus(title, message) { analysisStatus.innerHTML = '<span class="status-title">' + title + '</span>' + message; }
+            function openAnalysis() { analysisDrawer.classList.add('is-open'); analysisScrim.classList.add('is-visible'); }
+            function closeAnalysis() { analysisDrawer.classList.remove('is-open'); analysisScrim.classList.remove('is-visible'); deactivateAnalysis(); }
+            function openAbout() { aboutDialog.classList.add('is-open'); }
+            function closeAbout() { aboutDialog.classList.remove('is-open'); }
+            function deactivateAnalysis() {
+                if (analysisInteraction) { map.removeInteraction(analysisInteraction); analysisInteraction = null; }
+                analysisMode = null; map.getTargetElement().style.cursor = '';
+                document.querySelectorAll('#analysisDrawer .analysis-row .ui-button').forEach(function (button) { button.classList.remove('is-active'); });
+            }
+            function escapeHtml(value) { return String(value).replace(/[&<>"']/g, function (character) { return ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;' })[character]; }); }
+            document.getElementById('openAnalysis').addEventListener('click', openAnalysis);
+            document.getElementById('closeAnalysis').addEventListener('click', closeAnalysis);
+            analysisScrim.addEventListener('click', closeAnalysis);
+            document.getElementById('openAbout').addEventListener('click', openAbout);
+            document.getElementById('closeAbout').addEventListener('click', closeAbout);
+            aboutDialog.addEventListener('click', function (event) { if (event.target === aboutDialog) closeAbout(); });
+            document.addEventListener('keydown', function (event) { if (event.key === 'Escape') { closeAnalysis(); closeAbout(); } });
+            document.getElementById('queryTool').addEventListener('click', function () {
+                deactivateAnalysis(); analysisMode = 'query'; this.classList.add('is-active'); map.getTargetElement().style.cursor = 'crosshair';
+                setAnalysisStatus('Query aktif', 'Klik satu area, titik, atau batas pada peta untuk membaca atribut objek.');
+            });
+            document.getElementById('focusTool').addEventListener('click', function () {
+                if (!selectedFeature) { setAnalysisStatus('Belum ada objek', 'Aktifkan Query lalu klik objek yang ingin difokuskan.'); return; }
+                var geometry = selectedFeature.getGeometry();
+                if (geometry.getType() === 'Point') map.getView().animate({ center: geometry.getCoordinates(), zoom: 13, duration: 650 });
+                else map.getView().fit(geometry.getExtent(), { padding: [150, 420, 100, 360], maxZoom: 14, duration: 650 });
+                setAnalysisStatus('Tampilan difokuskan', 'Peta telah diarahkan ke objek terpilih dari layer <strong>' + escapeHtml((selectedLayer && selectedLayer.get('popuplayertitle')) || 'data terpilih') + '</strong>.');
+            });
+            document.getElementById('bufferTool').addEventListener('click', function () {
+                deactivateAnalysis(); analysisMode = 'buffer'; this.classList.add('is-active'); analysisSource.clear();
+                var radius = Math.max(0.5, Math.min(100, Number(document.getElementById('bufferRadius').value) || 5));
+                analysisInteraction = new ol.interaction.Draw({ source: analysisSource, type: 'Point' });
+                analysisInteraction.on('drawend', function (event) {
+                    var center = event.feature.getGeometry().getCoordinates();
+                    analysisSource.removeFeature(event.feature);
+                    analysisSource.addFeature(new ol.Feature(new ol.geom.Circle(center, radius * 1000)));
+                    analysisSource.addFeature(new ol.Feature(new ol.geom.Point(center)));
+                    map.removeInteraction(analysisInteraction); analysisInteraction = null; analysisMode = null; map.getTargetElement().style.cursor = '';
+                    document.getElementById('bufferTool').classList.remove('is-active');
+                    var area = Math.PI * radius * radius; var perimeter = 2 * Math.PI * radius;
+                    setAnalysisStatus('Buffer selesai', '<strong>Radius:</strong> ' + radius.toFixed(1) + ' km<br><strong>Luas estimasi:</strong> ' + area.toFixed(2) + ' km²<br><strong>Keliling:</strong> ' + perimeter.toFixed(2) + ' km');
+                });
+                map.addInteraction(analysisInteraction); map.getTargetElement().style.cursor = 'crosshair';
+                setAnalysisStatus('Buffer aktif', 'Klik satu titik pada peta untuk membuat zona jangkauan ' + radius.toFixed(1) + ' km.');
+            });
+            document.getElementById('overlayTool').addEventListener('click', function () {
+                overlayActive = !overlayActive; this.classList.toggle('is-active', overlayActive);
+                lyr_AdminkotaKab_3.setVisible(true); lyr_Kodim_1.setVisible(true);
+                lyr_AdminkotaKab_3.setOpacity(overlayActive ? 0.28 : 1); lyr_Kodim_1.setOpacity(overlayActive ? 0.78 : 1);
+                setAnalysisStatus(overlayActive ? 'Overlay aktif' : 'Overlay normal', overlayActive ? 'Batas administrasi dan sebaran Kodim ditampilkan dengan transparansi untuk perbandingan visual.' : 'Transparansi layer dikembalikan ke tampilan normal.');
+            });
+            document.getElementById('clearAnalysis').addEventListener('click', function () { deactivateAnalysis(); analysisSource.clear(); selectedFeature = null; selectedLayer = null; overlayActive = false; document.getElementById('overlayTool').classList.remove('is-active'); lyr_AdminkotaKab_3.setOpacity(1); lyr_Kodim_1.setOpacity(1); setAnalysisStatus('Status analisis', 'Hasil analisis telah dibersihkan. Pilih alat untuk memulai lagi.'); });
+            map.on('singleclick', function (event) {
+                if (analysisMode !== 'query') return;
+                var foundFeature = null; var foundLayer = null;
+                map.forEachFeatureAtPixel(event.pixel, function (feature, layer) { if (!foundFeature && layer !== analysisLayer && feature instanceof ol.Feature) { foundFeature = feature; foundLayer = layer; } });
+                if (!foundFeature) { setAnalysisStatus('Tidak ditemukan', 'Tidak ada objek interaktif pada titik tersebut. Coba klik area berwarna atau titik markas.'); return; }
+                selectedFeature = foundFeature; selectedLayer = foundLayer; analysisSource.clear(); analysisSource.addFeature(foundFeature.clone());
+                var props = foundFeature.getProperties(); var rows = []; Object.keys(props).forEach(function (key) { if (key !== 'geometry' && props[key] !== null && props[key] !== '' && rows.length < 5) rows.push('<strong>' + escapeHtml(key) + ':</strong> ' + escapeHtml(props[key])); });
+                setAnalysisStatus('Objek terpilih', '<strong>Layer:</strong> ' + escapeHtml((foundLayer && foundLayer.get('popuplayertitle')) || 'Objek peta') + '<br>' + rows.join('<br>'));
+            });
+            var metricReadout = document.getElementById('metricReadout');
+            var locationStatus = document.getElementById('locationStatus');
+            var locationButton = document.getElementById('quickLocation');
+            function setMetricReadout(title, message) { metricReadout.innerHTML = '<span class="readout-label">' + title + '</span>' + message; }
+            function clearMeasurementVisuals() {
+                if (typeof measuring !== 'undefined' && measuring && typeof handleMeasure === 'function') handleMeasure();
+                if (typeof source !== 'undefined') source.clear();
+                map.getOverlays().getArray().slice().forEach(function (overlay) { var element = overlay.getElement(); if (element && element.classList && element.classList.contains('tooltip')) map.removeOverlay(overlay); });
+                document.getElementById('measureDistance').classList.remove('is-active'); document.getElementById('measureArea').classList.remove('is-active');
+                setMetricReadout('Metrik pengukuran', 'Pengukuran telah dihapus. Pilih Jarak atau Luas untuk memulai lagi.');
+            }
+            function activateMetric(type, button) {
+                if (typeof typeSelect === 'undefined' || typeof handleMeasure !== 'function' || typeof addInteraction !== 'function') { setMetricReadout('Tidak tersedia', 'Kontrol pengukuran belum siap pada halaman ini.'); return; }
+                if (typeof measuring !== 'undefined' && measuring) { typeSelect.value = type; typeSelect.onchange(); }
+                else { if (typeof draw !== 'undefined') map.removeInteraction(draw); typeSelect.value = type; addInteraction(); handleMeasure(); }
+                document.getElementById('measureDistance').classList.toggle('is-active', type === 'LineString'); document.getElementById('measureArea').classList.toggle('is-active', type === 'Polygon');
+                setMetricReadout(type === 'LineString' ? 'Mode jarak aktif' : 'Mode luas aktif', type === 'LineString' ? 'Klik beberapa titik untuk membuat garis. Klik dua kali untuk menyelesaikan.' : 'Klik titik-titik batas area. Klik dua kali untuk menutup poligon.');
+            }
+            document.getElementById('measureDistance').addEventListener('click', function () { activateMetric('LineString', this); });
+            document.getElementById('measureArea').addEventListener('click', function () { activateMetric('Polygon', this); });
+            document.getElementById('clearMeasurements').addEventListener('click', clearMeasurementVisuals);
+            function updateMetricFromFeature(event) {
+                var geometry = event.feature.getGeometry();
+                if (geometry instanceof ol.geom.LineString && typeof formatLength === 'function') setMetricReadout('Jarak terukur', '<strong>' + formatLength(geometry) + '</strong><br>Garis tersimpan pada peta.');
+                if (geometry instanceof ol.geom.Polygon && typeof formatArea === 'function') setMetricReadout('Luas terukur', '<strong>' + formatArea(geometry) + '</strong><br>Area tersimpan pada peta.');
+            }
+            if (typeof source !== 'undefined') { source.on('addfeature', updateMetricFromFeature); source.on('changefeature', updateMetricFromFeature); }
+            document.getElementById('quickLocation').addEventListener('click', function () {
+                if (typeof handleGeolocate !== 'function' || typeof geolocation === 'undefined') { locationStatus.textContent = 'Tidak tersedia'; return; }
+                if (typeof isTracking !== 'undefined' && isTracking) { handleGeolocate(); locationStatus.textContent = 'Nonaktif'; locationButton.classList.remove('is-active'); return; }
+                locationStatus.textContent = 'Meminta izin…'; handleGeolocate(); locationButton.classList.add('is-active');
+                var position = geolocation.getPosition();
+                if (position) { map.getView().animate({ center: position, zoom: 14, duration: 700 }); locationStatus.textContent = geolocation.getAccuracy() ? '±' + Math.round(geolocation.getAccuracy()) + ' m' : 'Aktif'; }
+            });
+            if (typeof geolocation !== 'undefined') geolocation.on('change:position', function () {
+                if (typeof isTracking !== 'undefined' && isTracking && geolocation.getPosition()) { map.getView().animate({ center: geolocation.getPosition(), zoom: 14, duration: 500 }); locationStatus.textContent = geolocation.getAccuracy() ? '±' + Math.round(geolocation.getAccuracy()) + ' m' : 'Aktif'; }
+            });
+            function hideWelcome() {
+                welcome.classList.add('is-hidden');
+                try { sessionStorage.setItem('kodam-jaya-welcome-seen-v2', '1'); } catch (error) {}
+            }
+            function showWelcome() { welcome.classList.remove('is-hidden'); }
+            try { if (sessionStorage.getItem('kodam-jaya-welcome-seen-v2') === '1') welcome.classList.add('is-hidden'); } catch (error) {}
+            welcomeButtons.forEach(function (button) { button.addEventListener('click', hideWelcome); });
+            document.getElementById('welcomeGuide').addEventListener('click', function () { setSidebar(false); });
+            document.getElementById('openWelcome').addEventListener('click', showWelcome);
+            function setSidebar(collapsed) {
+                sidebar.classList.toggle('is-collapsed', collapsed);
+                toggle.innerHTML = collapsed ? '<i class="fa fa-sliders-h"></i> Panel peta' : '<i class="fa fa-times"></i> Tutup panel';
+            }
+            toggle.addEventListener('click', function () { setSidebar(!sidebar.classList.contains('is-collapsed')); });
+            close.addEventListener('click', function () { setSidebar(true); });
+            document.getElementById('resetView').addEventListener('click', function () {
+                map.getView().animate({ center: initialCenter, zoom: initialZoom, duration: 650 });
+            });
+            var layerMap = { Kodim: lyr_Kodim_1, Dibawah: lyr_Dibawahkodamjaya_2, Admin: lyr_AdminkotaKab_3, Markas: lyr_Markas_4 };
+            document.querySelectorAll('.layer-chip').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    var layer = layerMap[button.dataset.layer];
+                    var active = !button.classList.contains('is-active');
+                    button.classList.toggle('is-active', active);
+                    if (layer) layer.setVisible(active);
+                });
+            });
+        }());
+        </script>
+    </body>
+</html>
